@@ -85,3 +85,18 @@ textarea+.primary{margin-top:18px}
 @media(max-width:1050px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{width:94%}nav{gap:14px}.tabs button,.border{padding:0 12px}.sky{width:66%}.intro{padding:30px}.intro p{max-width:54%}}
 @media(max-width:800px){.bar{flex-wrap:wrap;height:auto;padding-top:12px}nav{order:3;height:48px;width:100%;justify-content:space-around}.toolbar{gap:15px}.hero{margin-top:18px}.intro{padding:24px}.search{width:100%}.sky{width:75%;height:74%;mask-image:linear-gradient(black 74%,transparent)}.intro h1{max-width:62%}.intro p{font-size:.93rem}.tabs{overflow:auto;max-width:100%}.filters{flex-wrap:wrap}.grid{gap:12px}article{padding:17px 16px 0}}
 @media(max-width:670px){.grid{grid-template-columns:1fr}.wrap{width:92%}.brand{font-size:1.45rem}.actions{gap:6px}.primary{padding:0 12px}nav button,.tabs button,.heading a,.heading>button{font-size:.82rem;gap:5px}nav{gap:5px}.intro{padding:20px 15px}.intro h1{font-size:1.8rem;letter-spacing:-1px}.intro p{max-width:84%;margin:12px 0 16px}.sky{width:87%;height:54%}.search{padding:5px 5px 5px 9px;gap:5px}.search .primary{padding:0 12px}.search input{font-size:.9rem}.tabs{gap:5px}.tabs button{padding:0 10px;height:37px}.tabs button svg,nav button svg{display:none}.toolbar{margin:18px 0 22px}.heading{align-items:start;flex-wrap:wrap;gap:12px}h2{font-size:1.19rem}.panel{padding:22px 16px}.panel .actions{flex-wrap:wrap}.heading a{font-size:.8rem}.fields{gap:9px}.bar .actions>button:first-child{padding:5px}}
+.account-btn{padding:9px 12px;color:var(--purple);border:1px solid #d6ccff;border-radius:10px}
+.account{width:min(94%,430px)}
+.account p,.local-note{font-size:.9rem}
+.local-note{margin:18px 0;overflow-wrap:anywhere}
+.account form{border-top:1px solid var(--line);padding-top:18px}
+.account form strong{display:flex;align-items:center;gap:7px}
+.account label,.account input{display:block;width:100%}
+.account input{padding:10px;border-radius:8px;border:1px solid #d8d8e6;margin:5px 0 13px;font-size:1rem;font-weight:400}
+.account form button,.account .old{width:100%;margin-top:14px}
+.account .old{border-top:1px solid var(--line);padding-top:16px}
+.account [role=alert],[role=alert]{color:#a0303d}
+.signin{width:min(90%,420px);margin:15vh auto;border:1px solid var(--line);background:#fff;padding:34px;border-radius:24px}
+.signin .back{margin-top:20px}
+@media(max-width:940px){.bar{height:auto;flex-wrap:wrap;padding-top:12px}nav{order:3;width:100%;justify-content:center;height:44px}}
+@media(max-width:520px){.brand{font-size:1.2rem;gap:3px}.brand svg:first-child{width:25px;height:25px}.bar .actions{gap:4px}.bar .actions .add-record,.account-btn{padding:0 8px;height:36px;font-size:.8rem}.bar .actions .add-record svg{display:none}.bar .actions>button:first-child{padding:3px}.bar{gap:5px}}

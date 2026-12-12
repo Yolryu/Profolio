@@ -2,8 +2,9 @@
 import {useState,useEffect,useRef} from 'react'
 import {Compass,Layers,CalendarDays,Settings2,Plus,Search,BriefcaseBusiness,FlaskConical,GraduationCap,Bookmark,MapPin,Clock3,Sparkles,SlidersHorizontal,X,Globe2,ChevronDown,Check,Orbit,LayoutGrid,Trash2,Download} from 'lucide-react'
 import {catalog,types,stages,Item} from './data'
+import type {Session,Tracker} from './session'
 import Sky from './Sky'
-import {loadTracker,storeTracker,importApplications} from './storage'
+import {importApplications} from './storage'
 import {searchBoards} from './search'
 const icons=[BriefcaseBusiness,FlaskConical,GraduationCap],nav=['Discover','My tracker','Deadlines'],defaults='Mechanical engineering, Robotics, Design, Atlanta, Summer 2027'
 const date=(s:string)=>new Date(s+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
@@ -14,38 +15,55 @@ function Logo({org}:{org:string}){
  return <strong className={'logo l'+org.charCodeAt(0)%5}>{({'SharkNinja':'Shark','SME Education Foundation':'SME','U.S. Department of Energy':'DOE','DLR Group':'DLR'} as any)[org]||org.slice(0,3).toUpperCase()}</strong>
 }
 function Select({value,on,options,label}:any){return <span className="select" onClick={e=>e.stopPropagation()}><select aria-label={label} value={value} onChange={e=>on(e.target.value)}>{options.map((o:string)=><option key={o}>{o}</option>)}</select><ChevronDown size={16}/></span>}
-export default function Page(){
+export default function Page({session,onAccount}:{session:Session|null,onAccount:()=>void}){
+ const revision=useRef(0)
+ function applyTracker(tracker:Tracker){
+   revision.current=tracker.revision
+   I(tracker.items)
+   P(tracker.preferences||defaults)
+ }
+ async function persist(tracker:Tracker){
+   if(!session)return
+   const updated=await session.write(tracker)
+   applyTracker({...tracker,revision:updated})
+ }
+ function failure(error:unknown){
+   E(error instanceof Error?error.message:'Could not save changes.')
+ }
+
  const [view,V]=useState(0),[type,T]=useState('All'),[q,Q]=useState(''),[sort,S]=useState('Best match'),[filter,F]=useState(false),[location,L]=useState(''),[term,H]=useState(''),[status,U]=useState('All stages')
  const [items,I]=useState<Item[]>([]),[jobs,J]=useState<Item[]>([]),[live,A]=useState(''),[pref,P]=useState(defaults),[ready,R]=useState(false),[err,E]=useState(''),[busy,B]=useState(false)
  const [modal,M]=useState(''),[cur,C]=useState<Item>(catalog[0]),dialog=useRef<HTMLDialogElement>(null)
  const [notice,setNotice]=useState('')
  const importInput=useRef<HTMLInputElement>(null)
- function refresh(){
-   try{const tracker=loadTracker(); I(tracker.items); P(tracker.preferences || defaults); R(true)}
-   catch{R(false); E('Browser storage is unavailable or unreadable.')}
- }
- useEffect(()=>{refresh(); window.addEventListener('storage',refresh); return ()=>window.removeEventListener('storage',refresh)},[])
- async function importFile(file?: File){
-   if(!file)return
+ useEffect(()=>{
+   if(!session)return
+   let active=true
+   session.read().then(data=>{if(active){applyTracker(data);R(true)}}).catch(failure)
+   return ()=>{active=false}
+ },[session])
+ async function importFile(file?:File){
+   if(!file || !ready || busy)return
+   B(true); E('')
    try{
-     const contents=await file.text(), tracker=loadTracker()
-     const added=importApplications(contents,tracker.items)
-     tracker.items=[...added,...tracker.items]
-     storeTracker(tracker); refresh(); E(''); setNotice('Imported '+added.length+' applications. Existing entries were kept.')
-   }catch(error){E(error instanceof Error?error.message:'CSV import failed.')}
+     const added=importApplications(await file.text(),items)
+     await persist({items:[...added,...items],preferences:pref,revision:revision.current})
+     setNotice('Imported '+added.length+' applications. Existing entries were kept.')
+   }catch(error){failure(error)}finally{B(false)}
    if(importInput.current)importInput.current.value=''
  }
  useEffect(()=>{if(modal)dialog.current?.showModal();else dialog.current?.close()},[modal])
  async function save(item:any,remove=false){
+ if(!session){M('');onAccount();return}
  if(!ready||busy)return
  B(true);E('')
  try{
- const tracker=loadTracker()
- if(item.id==='prefs') tracker.preferences=item.value
- else tracker.items=[...(remove?[]:[item]),...tracker.items.filter(x=>x.id!==item.id)]
- storeTracker(tracker); refresh()
- M('')
- }catch{E('Changes could not be saved. Please try again.')}finally{B(false)}
+   const next={items,preferences:pref,revision:revision.current}
+   if(item.id==='prefs')next.preferences=item.value
+   else next.items=[...(remove?[]:[item]),...items.filter(x=>x.id!==item.id)]
+   await persist(next)
+   M('')
+ }catch(error){failure(error)}finally{B(false)}
  }
  async function search(){
  A('Checking employer boards…')
@@ -54,8 +72,8 @@ export default function Page(){
  catch{A('Employer boards unavailable. Showing the program catalog.')}
  }
  function reset(){Q('');T('All');L('');H('');U('All stages');S('Best match');F(false)}
- function change(i:number){V(i);reset()}
- function open(x:Item,m='details'){C(x);M(m)}
+ function change(i:number){if(i && !session){onAccount();return}V(i);reset()}
+ function open(x:Item,m='details'){if(!session&&m!=='details'){M('');onAccount();return}C(x);M(m)}
  function add(){open({id:crypto.randomUUID(),type:type==='All'?types[0]:type,title:'',org:'',url:'',info:'',loc:'',term:'',status:'Applied',applied:new Date().toLocaleDateString('sv-SE')},'edit')}
  const lower=(s:string)=>s.toLowerCase(),words=(s:string)=>lower(s).split(/[,\s]+/).filter(Boolean)
  const desc=(x:Item)=>lower([x.org,x.title,x.loc,x.term,x.type,x.info,x.notes].join(' '))
@@ -75,19 +93,20 @@ export default function Page(){
  return <>
  <header><div className="wrap bar"><button className="brand" onClick={()=>change(0)}><Orbit/>Orbit</button>
  <nav>{nav.map((n,i)=>{let Icon=[Compass,Layers,CalendarDays][i];return <button key={n} className={view===i?'active':''} onClick={()=>change(i)}><Icon/>{n}</button>})}</nav>
- <div className="actions"><button title="Match preferences" aria-label="Match preferences" onClick={()=>M('prefs')}><Settings2/></button><button className="primary" onClick={add}><Plus/>Add application</button></div></div></header>
+ <div className="actions"><button title="Match preferences" aria-label="Match preferences" onClick={()=>session?M('prefs'):onAccount()}><Settings2/></button><button className="primary add-record" onClick={add}><Plus/>Add application</button>
+ <button className="account-btn" disabled={busy} onClick={onAccount}>{session?'Sign out':'Sign in'}</button></div></div></header>
  <main className="wrap">
  <section className="hero"><Sky/><div className="intro"><h1>{['Discover opportunities','My tracker','Deadlines'][view]}</h1>
  <p>{['Find internships, research, and scholarships that fit your goals.',items.length+(items.length===1?' opportunity':' opportunities')+' tracked · '+items.filter(x=>x.status==='Applied').length+' awaiting a response','Your tracked opportunities with application deadlines.'][view]}</p>
  <form className="search" onSubmit={e=>{e.preventDefault();if(!view)search();else document.querySelector('.heading')?.scrollIntoView({behavior:'smooth'})}}><Search/><input aria-label="Search" placeholder="Search by role, organization, or keyword" value={q} onChange={e=>Q(e.target.value)}/>{q&&<button type="button" aria-label="Clear search" onClick={()=>Q('')}><X/></button>}<button className="primary" disabled={live.includes('…')&&!view}>Search</button></form></div></section>
- {err&&<p role="alert">{err}</p>}{view===1&&<p className="local-note">Applications are saved in this browser. Use CSV to back up your tracker or transfer it to another device.</p>}{notice&&view===1&&<p role="status">{notice}</p>}
+ {err&&<p role="alert">{err}</p>}{view===1&&<p className="local-note"><b>{session?.name}</b> · {session?.mode==='cloud'?'Saved to your cloud account.':session?.mode==='legacy'?'Previous browser data. Export CSV, sign out and import the file in your new account.':'Encrypted in this browser. Back up with Export CSV.'}</p>}{notice&&view===1&&<p role="status">{notice}</p>}
  <div className="toolbar"><div className="tabs">{['All',...types].map((t,i)=>{let Icon=[LayoutGrid,...icons][i];return <button key={t} className={type===t?'selected':''} onClick={()=>T(t)}><Icon/>{t}{i===1||i===3?'s':''}</button>})}</div>
  <div className="actions"><button className={'border '+(filter||location||term||status!=='All stages'?'selected':'')} onClick={()=>F(!filter)}><SlidersHorizontal/>Filters</button>{view!==2&&<Select label="Sort by" options={[view?'Recently updated':'Best match','Deadline','Organization']} value={view&&sort==='Best match'?'Recently updated':sort} on={S}/>}</div></div>
  {filter&&<div className="filters"><input placeholder="Location" aria-label="Location" value={location} onChange={e=>L(e.target.value)}/><input placeholder="Term" aria-label="Term" value={term} onChange={e=>H(e.target.value)}/>{!!view&&<Select label="Stage" options={['All stages',...stages]} value={status} on={U}/>}<button onClick={reset}>Reset all</button></div>}
- <div className="row heading"><h2>{!view&&<Sparkles/>}{view===2?'By deadline':view?'Applications':q||location||term?'Search results':'Recommended for you'} <small>{list.length}</small></h2>{!view?<a target="_blank" rel="noreferrer" href={web}><Globe2/>Search the web</a>:<div className="actions"><input hidden type="file" accept=".csv,text/csv" ref={importInput} onChange={e=>importFile(e.target.files?.[0])}/><button disabled={!ready} onClick={()=>importInput.current?.click()}>Import CSV</button><button onClick={backup} disabled={!items.length}><Download/>Export CSV</button></div>}</div>
+ <div className="row heading"><h2>{!view&&<Sparkles/>}{view===2?'By deadline':view?'Applications':q||location||term?'Search results':'Recommended for you'} <small>{list.length}</small></h2>{!view?<a target="_blank" rel="noreferrer" href={web}><Globe2/>Search the web</a>:<div className="actions"><input hidden type="file" accept=".csv,text/csv" ref={importInput} onChange={e=>importFile(e.target.files?.[0])}/><button disabled={!ready||busy} onClick={()=>importInput.current?.click()}>Import CSV</button><button onClick={backup} disabled={!items.length}><Download/>Export CSV</button></div>}</div>
  {!view&&live&&<p role="status">{live}</p>}
  <div className="grid">{list.map(x=>{let saved=lookup(x),i=types.indexOf(x.type),Icon=icons[i];return <article key={x.id} onClick={()=>open(saved||x)}>
- <div className="row"><Logo org={x.org}/><span className={'tag t'+i}><Icon/>{x.type}</span><button aria-label={saved?'Manage '+x.title:'Save '+x.title} className={'mark '+(saved?'purple':'')} disabled={!ready||busy} onClick={e=>{e.stopPropagation();saved?saved.status==='Saved'&&!saved.notes&&!saved.applied&&saved.id.startsWith('pick')&&!view?open(saved,'delete'):open(saved,'edit'):save({...x,status:'Saved'})}}><Bookmark fill={saved?'currentColor':'none'}/></button></div>
+ <div className="row"><Logo org={x.org}/><span className={'tag t'+i}><Icon/>{x.type}</span><button aria-label={saved?'Manage '+x.title:'Save '+x.title} className={'mark '+(saved?'purple':'')} disabled={!!session&&(!ready||busy)} onClick={e=>{e.stopPropagation();saved?saved.status==='Saved'&&!saved.notes&&!saved.applied&&saved.id.startsWith('pick')&&!view?open(saved,'delete'):open(saved,'edit'):save({...x,status:'Saved'})}}><Bookmark fill={saved?'currentColor':'none'}/></button></div>
  <h3><button onClick={e=>{e.stopPropagation();open(saved||x)}}>{x.title}</button></h3><div className="org">{x.org}</div>
  <div className="meta"><span><MapPin/>{x.loc||'Unspecified'}</span>{x.term&&<span><CalendarDays/>{x.term}</span>}</div>
  <footer>{view?<Select label="Application stage" value={x.status} options={stages} on={(s:string)=>save({...x,status:s,applied:s==='Applied'&&!x.applied?new Date().toLocaleDateString('sv-SE'):x.applied})}/>:<span><Clock3/>{x.due?'Due '+date(x.due):'Check deadline'}</span>}<button>{view&&x.due?date(x.due):'View details'}</button></footer>
