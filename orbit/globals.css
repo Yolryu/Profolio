@@ -100,3 +100,27 @@ textarea+.primary{margin-top:18px}
 .signin .back{margin-top:20px}
 @media(max-width:940px){.bar{height:auto;flex-wrap:wrap;padding-top:12px}nav{order:3;width:100%;justify-content:center;height:44px}}
 @media(max-width:520px){.brand{font-size:1.2rem;gap:3px}.brand svg:first-child{width:25px;height:25px}.bar .actions{gap:4px}.bar .actions .add-record,.account-btn{padding:0 8px;height:36px;font-size:.8rem}.bar .actions .add-record svg{display:none}.bar .actions>button:first-child{padding:3px}.bar{gap:5px}}
+.qualify p{font-size:.92rem;margin:0 0 15px}
+.qualify h2{margin-bottom:8px}
+.qualify fieldset{border:0;padding:0;margin:0;min-width:0}
+.resume-file{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border:1.5px dashed #ad99ef;background:#f6f3ff;color:#5932ce;border-radius:12px;padding:14px;cursor:pointer}
+.resume-file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}
+.resume-file:focus-within{outline:2px solid var(--purple)}
+.resume-file span{font-weight:400;font-size:.82rem;color:#62617a;margin-left:auto}
+.qualify .privacy{margin:8px 0 18px;font-size:.83rem}
+.qualify textarea{min-height:61px}
+.qualify .gpa{grid-column:span 2}
+.qualify .fields{gap:10px 14px}
+.qualify [role=status],.fit{color:#136f59}
+.qsummary,.qsummary label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.qsummary{justify-content:space-between;margin-bottom:17px}
+.qsummary button{color:var(--purple)}
+.qsummary input{accent-color:var(--purple);width:16px;height:16px;margin:0}
+.fit{font-size:.88rem;overflow-wrap:anywhere;margin:0 0 14px}
+.warning{color:#944309}
+.assessment{background:#f6f3ff;border-radius:10px;padding:13px 16px;margin-bottom:18px}
+.assessment p{margin:0;font-size:.9rem}
+.assessment p+p{margin-top:7px}
+@media(max-width:1200px){nav{gap:12px}.bar .actions{gap:6px}}
+@media(max-width:1100px){.bar{height:auto;flex-wrap:wrap;padding-top:12px}nav{order:3;width:100%;justify-content:center;height:44px}}
+@media(max-width:580px){nav{justify-content:space-between;gap:0}nav button{font-size:.8rem;padding-inline:0}.qualify .fields{grid-template-columns:1fr}.qualify .fields label{grid-column:1}.qualify .row{flex-wrap:wrap}}

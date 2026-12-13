@@ -1,6 +1,6 @@
 export const types=['Internship','Research','Scholarship']
 export const stages=['Saved','Preparing','Applied','Interview','Offer','Accepted','Rejected','Withdrawn']
-export type Item={id:string,title:string,org:string,loc:string,type:string,term:string,url:string,info:string,due?:string,notes?:string,status?:string,applied?:string}
+export type Item={id:string,title:string,org:string,loc:string,type:string,term:string,url:string,info:string,criteria?:string,due?:string,notes?:string,status?:string,applied?:string}
 export const catalog:Item[]=[
 ['NASA','OSTEM Internships','Multiple locations','Summer 2027','https://www.nasa.gov/learning-resources/internship-programs/','Explore aerospace and mechanical engineering projects. U.S. citizenship and a 3.0 GPA are typically required. Check the portal for summer openings and project deadlines.'],
 ['Georgia Tech','Autonomous Robotics Lab','Atlanta, GA','Spring 2027','https://lab-idar.gatech.edu/vip/','Join the Laboratory for Intelligent Decision and Autonomous Robots through VIP. Explore mechanical design and robotics research for course credit. Confirm team availability and prerequisites.'],
